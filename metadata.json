@@ -1,0 +1,6 @@
+{
+  "name": "Sahabat BK",
+  "description": "Aplikasi layanan Bimbingan dan Konseling SMP & SMA dengan eksplorasi minat RIASEC, jadwal bimbingan guru BK, pemberitahuan sakit, dan riwayat aktivitas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

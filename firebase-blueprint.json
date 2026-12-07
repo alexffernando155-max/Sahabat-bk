@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "School": {
+      "title": "School",
+      "description": "Identitas sekolah yang dikonfigurasi oleh admin atau Guru BK.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "level": { "type": "string", "enum": ["SMP", "SMA", "SMP/SMA"] },
+        "city": { "type": "string", "maxLength": 80 },
+        "adminUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "level", "city", "adminUid", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun pengguna Sahabat BK (Siswa atau Guru BK).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["siswa", "guru_bk"] },
+        "kelas": { "type": "string", "maxLength": 30 },
+        "schoolId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "kelas", "schoolId", "createdAt", "updatedAt"]
+    },
+    "Counselor": {
+      "title": "Counselor",
+      "description": "Data Guru BK sekolah yang tersedia untuk dipilih siswa.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "specialization": { "type": "string", "maxLength": 100 },
+        "room": { "type": "string", "maxLength": 60 },
+        "schoolId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "specialization", "room", "schoolId", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "CounselorSlot": {
+      "title": "CounselorSlot",
+      "description": "Jadwal ketersediaan waktu bimbingan Guru BK.",
+      "type": "object",
+      "properties": {
+        "counselorId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "counselorName": { "type": "string", "maxLength": 100 },
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "dateStr": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "timeRange": { "type": "string", "maxLength": 30 },
+        "isAvailable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["counselorId", "counselorName", "ownerUid", "dateStr", "timeRange", "isAvailable", "createdAt", "updatedAt"]
+    },
+    "RiasecResult": {
+      "title": "RiasecResult",
+      "description": "Hasil tes eksplorasi minat RIASEC 18 pertanyaan siswa.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "studentClass": { "type": "string", "maxLength": 30 },
+        "scoreR": { "type": "number" },
+        "scoreI": { "type": "number" },
+        "scoreA": { "type": "number" },
+        "scoreS": { "type": "number" },
+        "scoreE": { "type": "number" },
+        "scoreC": { "type": "number" },
+        "dominantCode": { "type": "string", "maxLength": 6 },
+        "dominantCategory": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "studentClass",
+        "scoreR",
+        "scoreI",
+        "scoreA",
+        "scoreS",
+        "scoreE",
+        "scoreC",
+        "dominantCode",
+        "dominantCategory",
+        "createdAt"
+      ]
+    },
+    "CounselingRequest": {
+      "title": "CounselingRequest",
+      "description": "Pengajuan jadwal bimbingan siswa kepada Guru BK.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "studentClass": { "type": "string", "maxLength": 30 },
+        "counselorId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "counselorName": { "type": "string", "maxLength": 100 },
+        "requestedDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "requestedTime": { "type": "string", "maxLength": 30 },
+        "topic": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "status": { "type": "string", "enum": ["menunggu", "disetujui", "ditolak", "diusulkan"] },
+        "counselorNote": { "type": "string", "maxLength": 400 },
+        "proposedDate": { "type": "string", "maxLength": 10 },
+        "proposedTime": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "studentClass",
+        "counselorId",
+        "counselorName",
+        "requestedDate",
+        "requestedTime",
+        "topic",
+        "reason",
+        "status",
+        "counselorNote",
+        "proposedDate",
+        "proposedTime",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SickNotice": {
+      "title": "SickNotice",
+      "description": "Pemberitahuan ketidakhadiran siswa karena sakit tanpa data medis sensitif.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "studentClass": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "absenceDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 400 },
+        "submittedByParent": { "type": "boolean" },
+        "parentName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["menunggu", "diterima"] },
+        "counselorNote": { "type": "string", "maxLength": 300 },
+        "confirmedByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "studentClass",
+        "absenceDate",
+        "reason",
+        "submittedByParent",
+        "parentName",
+        "status",
+        "counselorNote",
+        "confirmedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Informasi dan pengumuman resmi dari Guru BK kepada siswa.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "category": { "type": "string", "maxLength": 40 },
+        "authorUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "category", "authorUid", "authorName", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Notifikasi perubahan status bimbingan atau konfirmasi pemberitahuan sakit.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 400 },
+        "type": { "type": "string", "enum": ["bimbingan", "sakit", "pengumuman"] },
+        "relatedId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "title", "message", "type", "relatedId", "isRead", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Konfigurasi data sekolah yang dikelola oleh admin/Guru BK."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna dan peran siswa atau guru_bk."
+    },
+    "/counselors/{counselorId}": {
+      "schema": { "$ref": "#/entities/Counselor" },
+      "description": "Daftar Guru BK yang terdaftar di sekolah."
+    },
+    "/counselor_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/CounselorSlot" },
+      "description": "Slot jadwal ketersediaan bimbingan Guru BK."
+    },
+    "/riasec_results/{resultId}": {
+      "schema": { "$ref": "#/entities/RiasecResult" },
+      "description": "Hasil tes minat RIASEC siswa."
+    },
+    "/counseling_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/CounselingRequest" },
+      "description": "Permintaan jadwal bimbingan siswa dan respons Guru BK."
+    },
+    "/sick_notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/SickNotice" },
+      "description": "Pemberitahuan sakit siswa atau melalui orang tua/wali."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Pengumuman resmi Guru BK."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Notifikasi status untuk pengguna terkait."
+    }
+  }
+}

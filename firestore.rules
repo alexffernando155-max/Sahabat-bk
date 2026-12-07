@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'alexffernando155@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isGuruBk() {
+      return isAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'guru_bk'
+      );
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll(['name', 'level', 'city', 'adminUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'level', 'city', 'adminUid', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.level is string && data.level in ['SMP', 'SMA', 'SMP/SMA'] &&
+        data.city is string && data.city.size() <= 80 &&
+        isValidId(data.adminUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'kelas', 'schoolId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'kelas', 'schoolId', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.role is string && data.role in ['siswa', 'guru_bk'] &&
+        data.kelas is string && data.kelas.size() <= 30 &&
+        isValidId(data.schoolId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCounselor(data) {
+      return data.keys().hasAll(['name', 'specialization', 'room', 'schoolId', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'specialization', 'room', 'schoolId', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.specialization is string && data.specialization.size() <= 100 &&
+        data.room is string && data.room.size() <= 60 &&
+        isValidId(data.schoolId) &&
+        isValidId(data.ownerUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCounselorSlot(data) {
+      return data.keys().hasAll(['counselorId', 'counselorName', 'ownerUid', 'dateStr', 'timeRange', 'isAvailable', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['counselorId', 'counselorName', 'ownerUid', 'dateStr', 'timeRange', 'isAvailable', 'createdAt', 'updatedAt']) &&
+        isValidId(data.counselorId) &&
+        data.counselorName is string && data.counselorName.size() >= 2 && data.counselorName.size() <= 100 &&
+        isValidId(data.ownerUid) &&
+        data.dateStr is string && data.dateStr.size() == 10 && data.dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.timeRange is string && data.timeRange.size() >= 3 && data.timeRange.size() <= 30 &&
+        data.isAvailable is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRiasecResult(data) {
+      return data.keys().hasAll(['studentUid', 'studentName', 'studentClass', 'scoreR', 'scoreI', 'scoreA', 'scoreS', 'scoreE', 'scoreC', 'dominantCode', 'dominantCategory', 'createdAt']) &&
+        data.keys().hasOnly(['studentUid', 'studentName', 'studentClass', 'scoreR', 'scoreI', 'scoreA', 'scoreS', 'scoreE', 'scoreC', 'dominantCode', 'dominantCategory', 'createdAt']) &&
+        isValidId(data.studentUid) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.studentClass is string && data.studentClass.size() <= 30 &&
+        data.scoreR is number && data.scoreR >= 0 && data.scoreR <= 100 &&
+        data.scoreI is number && data.scoreI >= 0 && data.scoreI <= 100 &&
+        data.scoreA is number && data.scoreA >= 0 && data.scoreA <= 100 &&
+        data.scoreS is number && data.scoreS >= 0 && data.scoreS <= 100 &&
+        data.scoreE is number && data.scoreE >= 0 && data.scoreE <= 100 &&
+        data.scoreC is number && data.scoreC >= 0 && data.scoreC <= 100 &&
+        data.dominantCode is string && data.dominantCode.size() >= 1 && data.dominantCode.size() <= 6 &&
+        data.dominantCategory is string && data.dominantCategory.size() >= 3 && data.dominantCategory.size() <= 30 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCounselingRequest(data) {
+      return data.keys().hasAll(['studentUid', 'studentName', 'studentClass', 'counselorId', 'counselorName', 'requestedDate', 'requestedTime', 'topic', 'reason', 'status', 'counselorNote', 'proposedDate', 'proposedTime', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['studentUid', 'studentName', 'studentClass', 'counselorId', 'counselorName', 'requestedDate', 'requestedTime', 'topic', 'reason', 'status', 'counselorNote', 'proposedDate', 'proposedTime', 'createdAt', 'updatedAt']) &&
+        isValidId(data.studentUid) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.studentClass is string && data.studentClass.size() <= 30 &&
+        isValidId(data.counselorId) &&
+        data.counselorName is string && data.counselorName.size() >= 2 && data.counselorName.size() <= 100 &&
+        data.requestedDate is string && data.requestedDate.size() == 10 && data.requestedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.requestedTime is string && data.requestedTime.size() >= 3 && data.requestedTime.size() <= 30 &&
+        data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 80 &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 600 &&
+        data.status is string && data.status in ['menunggu', 'disetujui', 'ditolak', 'diusulkan'] &&
+        data.counselorNote is string && data.counselorNote.size() <= 400 &&
+        data.proposedDate is string && data.proposedDate.size() <= 10 &&
+        data.proposedTime is string && data.proposedTime.size() <= 30 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSickNotice(data) {
+      return data.keys().hasAll(['studentUid', 'studentName', 'studentClass', 'absenceDate', 'reason', 'submittedByParent', 'parentName', 'status', 'counselorNote', 'confirmedByName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['studentUid', 'studentName', 'studentClass', 'absenceDate', 'reason', 'submittedByParent', 'parentName', 'status', 'counselorNote', 'confirmedByName', 'createdAt', 'updatedAt']) &&
+        isValidId(data.studentUid) &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 30 &&
+        data.absenceDate is string && data.absenceDate.size() == 10 && data.absenceDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 400 &&
+        data.submittedByParent is bool &&
+        data.parentName is string && data.parentName.size() <= 100 &&
+        data.status is string && data.status in ['menunggu', 'diterima'] &&
+        data.counselorNote is string && data.counselorNote.size() <= 300 &&
+        data.confirmedByName is string && data.confirmedByName.size() <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'content', 'category', 'authorUid', 'authorName', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'content', 'category', 'authorUid', 'authorName', 'createdAt']) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.content is string && data.content.size() >= 5 && data.content.size() <= 1000 &&
+        data.category is string && data.category.size() <= 40 &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['recipientUid', 'title', 'message', 'type', 'relatedId', 'isRead', 'createdAt']) &&
+        data.keys().hasOnly(['recipientUid', 'title', 'message', 'type', 'relatedId', 'isRead', 'createdAt']) &&
+        isValidId(data.recipientUid) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 400 &&
+        data.type is string && data.type in ['bimbingan', 'sakit', 'pengumuman'] &&
+        isValidId(data.relatedId) &&
+        data.isRead is bool &&
+        data.createdAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /schools/{schoolId} {
+      allow get: if isValidId(schoolId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(schoolId) && isGuruBk() && isValidSchool(incoming()) && incoming().adminUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(schoolId) && isGuruBk() && isValidSchool(incoming()) && incoming().adminUid == existing().adminUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'level', 'city', 'updatedAt']);
+      allow delete: if isValidId(schoolId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isGuruBk());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isGuruBk());
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId) && isValidUserProfile(incoming(), userId) && (incoming().role == 'siswa' || isAdmin()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerified() && isValidUserProfile(incoming(), userId) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'kelas', 'schoolId', 'updatedAt'])) ||
+        (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'kelas', 'schoolId', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /counselors/{counselorId} {
+      allow get: if isValidId(counselorId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(counselorId) && isGuruBk() && isValidCounselor(incoming()) && incoming().ownerUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(counselorId) && isGuruBk() && isValidCounselor(incoming()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'specialization', 'room', 'schoolId', 'updatedAt']);
+      allow delete: if isValidId(counselorId) && isGuruBk();
+    }
+
+    match /counselor_slots/{slotId} {
+      allow get: if isValidId(slotId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(slotId) && isGuruBk() && isValidCounselorSlot(incoming()) && incoming().ownerUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(slotId) && isGuruBk() && isValidCounselorSlot(incoming()) && incoming().ownerUid == existing().ownerUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['isAvailable', 'dateStr', 'timeRange', 'updatedAt']);
+      allow delete: if isValidId(slotId) && isGuruBk();
+    }
+
+    match /riasec_results/{resultId} {
+      allow get: if isValidId(resultId) && (existing().studentUid == request.auth.uid || isGuruBk());
+      allow list: if isSignedIn() && (existing().studentUid == request.auth.uid || isGuruBk());
+      allow create: if isValidId(resultId) && isVerified() && isValidRiasecResult(incoming()) && incoming().studentUid == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(resultId) && (isOwner(existing().studentUid) || isAdmin());
+    }
+
+    match /counseling_requests/{requestId} {
+      allow get: if isValidId(requestId) && (existing().studentUid == request.auth.uid || isGuruBk());
+      allow list: if isSignedIn() && (existing().studentUid == request.auth.uid || isGuruBk());
+      allow create: if isValidId(requestId) && isVerified() && isValidCounselingRequest(incoming()) && incoming().studentUid == request.auth.uid && incoming().status == 'menunggu' && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isVerified() && isValidCounselingRequest(incoming()) && incoming().studentUid == existing().studentUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        isAdmin() ||
+        (isGuruBk() && existing().status in ['menunggu', 'diusulkan'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counselorNote', 'proposedDate', 'proposedTime', 'updatedAt'])) ||
+        (isOwner(existing().studentUid) && existing().status == 'diusulkan' && incoming().status in ['disetujui', 'ditolak'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'requestedDate', 'requestedTime', 'updatedAt']))
+      );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /sick_notices/{noticeId} {
+      allow get: if isValidId(noticeId) && (existing().studentUid == request.auth.uid || isGuruBk());
+      allow list: if isSignedIn() && (existing().studentUid == request.auth.uid || isGuruBk());
+      allow create: if isValidId(noticeId) && isVerified() && isValidSickNotice(incoming()) && incoming().studentUid == request.auth.uid && incoming().status == 'menunggu' && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(noticeId) && isGuruBk() && isValidSickNotice(incoming()) && incoming().studentUid == existing().studentUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        isAdmin() ||
+        (existing().status == 'menunggu' && incoming().status == 'diterima' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counselorNote', 'confirmedByName', 'updatedAt']))
+      );
+      allow delete: if isValidId(noticeId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(announcementId) && isGuruBk() && isValidAnnouncement(incoming()) && incoming().authorUid == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isValidId(announcementId) && isGuruBk() && isValidAnnouncement(incoming()) && incoming().authorUid == existing().authorUid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category']);
+      allow delete: if isValidId(announcementId) && isGuruBk();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && existing().recipientUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().recipientUid == request.auth.uid;
+      allow create: if isValidId(notificationId) && isGuruBk() && isValidNotification(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(notificationId) && isVerified() && isOwner(existing().recipientUid) && isValidNotification(incoming()) && incoming().recipientUid == existing().recipientUid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isValidId(notificationId) && (isOwner(existing().recipientUid) || isAdmin());
+    }
+  }
+}
